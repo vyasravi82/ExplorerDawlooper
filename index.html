@@ -40,7 +40,7 @@ body.lmode [data-id]{outline:2px dashed #f5b400}#lm.on{background:#f5b400;color:
 <button class="b" data-id="m-play">▶ Master</button><button class="b" data-id="m-stop">■ Stop</button><button class="b" data-id="m-rec">● Rec</button>
 <button id="bm" data-id="bpm-down">−</button><input type="number" id="bpm" min="40" max="220" value="100" data-id="bpm"><button id="bp" data-id="bpm-up">+</button><button class="b" data-id="tap">Tap</button>
 <button class="b" data-id="metro" id="metro">Metronome</button>
-<label>Rec bars <select id="vb"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label>Rec bars <select id="vb" data-id="m-recbars"><option>1</option><option>2</option><option>3</option><option>4</option></select></label><button data-id="m-recbars-up">Rec bars +</button>
 <label>Master <input type="range" id="mv" data-id="m-vol" min="0" max="127" value="100"></label>
 <span id="bank">Bank A1</span>
 <button data-id="g-let-down">◀</button><select id="bl" data-id="g-let-knob"></select><button data-id="g-let-up">▶</button>
@@ -53,7 +53,9 @@ body.lmode [data-id]{outline:2px dashed #f5b400}#lm.on{background:#f5b400;color:
 <button data-id="f-col-enc">Col encoder</button><button data-id="f-row-enc">Row encoder</button>
 <label>Col knob <input type="range" data-id="f-col-knob" min="0" max="127" value="0"></label><label>Row knob <input type="range" data-id="f-row-knob" min="0" max="127" value="0"></label>
 <button data-id="f-play">▶ Clip</button><button data-id="f-stop">■ Clip</button><button data-id="f-rec">● Clip</button><label>Clip vol <input type="range" id="fcv" data-id="f-vol" min="0" max="127" value="127"></label>
-<button data-id="f-colplay">▶ Col</button><button data-id="f-colstop">■ Col</button><button data-id="f-colrec">● Col</button><label>Col vol <input type="range" id="fcolv" data-id="f-colvol" min="0" max="127" value="100"></label><button data-id="f-layer">Layer on/off</button></div>
+<button data-id="f-rowplay">▶ Row</button><button data-id="f-rowstop">■ Row</button><button data-id="f-rowrec">● Row</button>
+<button data-id="f-bars-down">Bars −</button><button data-id="f-bars-up">Bars +</button><button data-id="f-bars-enc">Bars encoder</button><label>Bars knob <input type="range" data-id="f-bars-knob" min="0" max="127" value="0"></label>
+<button data-id="f-colplay">▶ Col</button><button data-id="f-colstop">■ Col</button><button data-id="f-colrec">● Col</button><label>Col vol <input type="range" id="fcolv" data-id="f-colvol" min="0" max="127" value="100"></label><button data-id="f-layer">Layer on/off</button> <span id="mon" style="font-size:12px;color:var(--mu)">MIDI: waiting…</span></div>
 <div id="grid"></div>
 <div class="pl" id="pl"></div>
 <div class="hint">Tap clips to launch them (they start on the next bar and can play together; the Layer button in each column header switches to one-at-a-time). Column ▶ starts every clip in the column. The yellow frame is the Focus clip: map the Focus controls once (they work in every bank) and they act on whatever clip is focused; move focus with your encoder and +/− buttons. Empty clip: drums opens the step editor, others record. Choose Rec bars (1–4) before creating a clip; the 1b/2b badge on a clip changes its length later. MIDI: turn on MIDI Learn, tap a control, press a pad or move a knob. Mappings belong to the current bank (A1–G7); transport, tempo, tap and bank controls work in every bank. Green dashed = mapped here.</div>
@@ -65,7 +67,7 @@ let ctx,mg,cg=[],nb,bpm=100,metro=true,run=false,step=0,bar=0,next=0,timer,sel=0
 const vol=[.8,.6,.7,.7,.9,.7,.7,.7,.8,.8];let mvol=.8;
 const mk2=v=>[...Array(NC)].map(()=>Array(NR).fill(v)),clips=mk2(null),cvol=mk2(1),ps=mk2(0),qs=mk2(0),st=mk2(0),aud=Array(NR).fill(null),audG=Array(NR).fill(null),layerMode=Array(NC).fill(true),lastRow=Array(NC).fill(undefined),sfs=Array(NC).fill(null),held={},pend={},ctl={},last={};
 let map={};try{map=JSON.parse(localStorage.getItem('ll-map2')||'{}')}catch(e){}
-const $=s=>document.querySelector(s),sd=()=>60/bpm/4,layer=()=>LET[bl]+(bn+1),isG=id=>/^(g-|f-|m-|tap$|metro$|bpm)/.test(id),isSl=id=>/^(vol-|m-vol|bpm$|clipvol-|g-.*knob|f-.*(knob|vol|enc))/.test(id),nbars=()=>+$('#vb').value;
+const $=s=>document.querySelector(s),sd=()=>60/bpm/4,layer=()=>LET[bl]+(bn+1),isG=id=>/^(g-|f-|m-|tap$|metro$|bpm)/.test(id),isSl=id=>/^(vol-|m-vol|m-recbars$|bpm$|clipvol-|g-.*knob|f-.*(knob|vol|enc))/.test(id),nbars=()=>+$('#vb').value;
 const save=()=>{try{localStorage.setItem('ll-map2',JSON.stringify(map))}catch(e){}};
 const tgt=id=>isG(id)?(map.g||(map.g={})):(map[layer()]||(map[layer()]={}));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3500)};
@@ -164,7 +166,7 @@ const colRec=c=>{let r=lastRow[c]??clips[c].findIndex(x=>!x);if(r<0)r=0;if(!clip
 const rowPlay=r=>{start();for(let c=0;c<NC;c++)if(ok(c,clips[c][r])){qStart(c,r);lastRow[c]=r}draw()};
 const rowStop=r=>{for(let c=0;c<NC;c++)qStop(c,r);draw()};
 const rowRec=r=>{for(let c=1;c<NC;c++){if(!clips[c][r])mk(c,r);else arm(c,r)}};
-const clipStop=(c,r)=>{if(qs[c][r]===2&&ps[c][r])qs[c][r]=0;else qStop(c,r);draw()};
+const clipStop=(c,r)=>{qStop(c,r);draw()};
 function masterPlay(){start();for(let c=0;c<NC;c++)colPlay(c)}
 function masterRec(){const any=clips.some(r=>r.some(c=>c&&c.rec));if(any){clips.forEach(r=>r.forEach(c=>c&&(c.rec=false)));draw();return}for(let c=0;c<NC;c++){const r=lastRow[c];if(r!==undefined&&clips[c][r])arm(c,r)}}
 function tap(){const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps=[];taps.push(n);taps=taps.slice(-6);if(taps.length>1){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(Math.round(60000/d))}}
@@ -180,16 +182,22 @@ const KEYS='awsedftgyhujk';addEventListener('keydown',e=>{if(e.repeat||/SELECT|N
 addEventListener('keyup',e=>{const i=KEYS.indexOf(e.key);if(i>=0)noteOff(12*oct+12+i)});
 /* ---------- focus ---------- */
 const rel=v=>v>=1&&v<=31?1:v>=97?-1:v>=33&&v<=63?-1:v>=65&&v<=96?1:0;
+function fBars(d,abs){const cl=clips[sel][fr],b=abs!==undefined?abs:Math.max(1,Math.min(4,(cl?cl.bars:nbars())+d));
+ if(!cl){$('#vb').value=b;toast('Next recording length: '+b+' bar'+(b>1?'s':''));draw();return}
+ if(sel===AUD&&cl.buf){toast('A recorded vocal loop keeps its length; record again to change it');return}
+ setBars(sel,fr,b);draw();toast(NAMES[sel]+' row '+(fr+1)+': '+b+' bar'+(b>1?'s':''))}
 function setFocus(c,r){sel=((c%NC)+NC)%NC;fr=((r%NR)+NR)%NR;draw()}
-function syncFocus(){$('#foc').textContent=NAMES[sel]+' · row '+(fr+1);$('#fcv').value=Math.round(cvol[sel][fr]*127);$('#fcolv').value=Math.round(vol[sel]*127)}
+function syncFocus(){const cl=clips[sel][fr];$('#foc').textContent=NAMES[sel]+' · row '+(fr+1)+' · '+(cl?cl.bars:nbars())+' bar'+((cl?cl.bars:nbars())>1?'s':'')+(cl?'':' (empty)');$('#fcv').value=Math.round(cvol[sel][fr]*127);$('#fcolv').value=Math.round(vol[sel]*127)}
 /* ---------- banks + MIDI learn ---------- */
 function setLayer(l,n){const o=layer();bl=((Math.round(l)%7)+7)%7;bn=((Math.round(n)%7)+7)%7;$('#bl').value=bl;$('#bn').value=bn;$('#bank').textContent='Bank '+layer();refreshMapped();if(o!==layer())toast('Bank '+layer())}
 function refreshMapped(){document.querySelectorAll('.mapped').forEach(e=>e.classList.remove('mapped'));[...Object.values(map.g||{}),...Object.values(map[layer()]||{})].forEach(id=>{const e=document.querySelector(`[data-id="${id}"]`);if(e)e.classList.add('mapped')})}
 function learn(id,el){learning=id;el.classList.add('lrn');toast('Learning "'+id+'" for '+(isG(id)?'ALL banks':'bank '+layer())+': press a pad / key or move a knob (Esc cancels)');setTimeout(()=>el.classList.remove('lrn'),15000)}
-function onMidi(m){const d=m.data,st_=d[0]&0xf0,chn=d[0]&15,on=st_===0x90&&d[2]>0,off=st_===0x80||(st_===0x90&&d[2]===0),cc=st_===0xb0,pc=st_===0xc0;if(!(on||off||cc||pc))return;
- const key=(cc?'c':pc?'p':'n')+chn+':'+d[1];
+let lastM={s:'',t:0,p:''};
+function onMidi(m){const d=m.data,sig=d[0]+','+d[1]+','+d[2],now=performance.now();if(sig===lastM.s&&now-lastM.t<25&&m.target.id!==lastM.p)return;lastM={s:sig,t:now,p:m.target.id};const st_=d[0]&0xf0,chn=d[0]&15,on=st_===0x90&&d[2]>0,off=st_===0x80||(st_===0x90&&d[2]===0),cc=st_===0xb0,pc=st_===0xc0;if(!(on||off||cc||pc))return;
+ const key=(cc?'c':pc?'p':'n')+chn+':'+d[1];if(ctx&&ctx.state!=='running')toast('Audio is locked: tap the screen once');
  if(learning&&(on||cc||pc)){const T=tgt(learning);Object.keys(T).forEach(k=>T[k]===learning&&delete T[k]);T[key]=learning;save();refreshMapped();toast('Mapped '+learning+' to '+(cc?'CC ':pc?'program ':'note ')+d[1]+' ch'+(chn+1)+(isG(learning)?' (all banks)':' in bank '+layer()));document.querySelectorAll('.lrn').forEach(x=>x.classList.remove('lrn'));learning=null;return}
  const id=(map.g&&map.g[key])||(map[layer()]&&map[layer()][key]);
+ $('#mon').textContent='MIDI '+key+' = '+d[2]+' → '+(id||'unmapped');
  if(id&&ctl[id]){ensure();if(isSl(id))ctl[id](pc?d[1]:d[2]);else if(on||pc||(cc&&d[2]>=64&&(last[key]||0)<64))ctl[id](127);last[key]=d[2];return}
  if(on)noteOn(d[1],d[2]/127);else if(off)noteOff(d[1])}
 async function midi(){try{const a=await navigator.requestMIDIAccess();const hook=()=>{let n=new Set();a.inputs.forEach(i=>{i.onmidimessage=onMidi;n.add(i.name)});$('#midib').textContent='MIDI: '+([...n].join(', ')||'no device')};a.onstatechange=hook;hook()}catch(e){toast('Web MIDI is not available in this browser or page ('+e.message+')')}}
@@ -212,8 +220,11 @@ function build(){let h='';
  ctl['f-col-up']=()=>setFocus(sel+1,fr);ctl['f-col-down']=()=>setFocus(sel-1,fr);ctl['f-row-up']=()=>setFocus(sel,fr-1);ctl['f-row-down']=()=>setFocus(sel,fr+1);
  ctl['f-col-enc']=v=>{const d=rel(v);d&&setFocus(sel+d,fr)};ctl['f-row-enc']=v=>{const d=rel(v);d&&setFocus(sel,fr+d)};
  ctl['f-col-knob']=v=>setFocus(Math.min(NC-1,Math.floor(v/128*NC)),fr);ctl['f-row-knob']=v=>setFocus(sel,Math.min(NR-1,Math.floor(v/128*NR)));
- ctl['f-play']=()=>launch(sel,fr);ctl['f-stop']=()=>clipStop(sel,fr);ctl['f-rec']=()=>ctl[`cliprec-${sel}-${fr}`]();ctl['f-vol']=v=>ctl[`clipvol-${sel}-${fr}`](v);
- ctl['f-colplay']=()=>colPlay(sel);ctl['f-colstop']=()=>colStop(sel);ctl['f-colrec']=()=>colRec(sel);ctl['f-colvol']=v=>ctl['vol-'+sel](v);ctl['f-layer']=()=>ctl['layer-'+sel]();
+ ctl['f-play']=()=>{const cl=clips[sel][fr];if(!ok(sel,cl)){toast('Focused clip is empty: use Clip ● to record it');return}start();lastRow[sel]=fr;qStart(sel,fr);draw()};ctl['f-stop']=()=>clipStop(sel,fr);
+ ctl['f-rowplay']=()=>rowPlay(fr);ctl['f-rowstop']=()=>rowStop(fr);ctl['f-rowrec']=()=>rowRec(fr);
+ ctl['f-bars-up']=()=>fBars(1);ctl['f-bars-down']=()=>fBars(-1);ctl['f-bars-enc']=v=>{const d=rel(v);d&&fBars(d)};ctl['f-bars-knob']=v=>fBars(0,1+Math.min(3,Math.floor(v/128*4)));
+ ctl['m-recbars']=v=>{$('#vb').value=1+Math.min(3,Math.floor(v/128*4));draw()};ctl['m-recbars-up']=()=>{$('#vb').value=nbars()%4+1;draw()};ctl['f-rec']=()=>ctl[`cliprec-${sel}-${fr}`]();ctl['f-vol']=v=>ctl[`clipvol-${sel}-${fr}`](v);
+ ctl['f-colplay']=()=>colPlay(sel);ctl['f-colstop']=()=>colStop(sel);ctl['f-colrec']=()=>{if(clips[sel].some(c=>c&&c.rec)){clips[sel].forEach(c=>c&&(c.rec=false));draw()}else ctl[`cliprec-${sel}-${fr}`]()};ctl['f-colvol']=v=>ctl['vol-'+sel](v);ctl['f-layer']=()=>ctl['layer-'+sel]();
  ctl['g-let-up']=()=>setLayer(bl+1,bn);ctl['g-let-down']=()=>setLayer(bl-1,bn);ctl['g-num-up']=()=>setLayer(bl,bn+1);ctl['g-num-down']=()=>setLayer(bl,bn-1);
  ctl['g-let-knob']=v=>setLayer(Math.min(6,Math.floor(v/128*7)),bn);ctl['g-num-knob']=v=>setLayer(bl,Math.min(6,Math.floor(v/128*7)))}
 function setBpm(v){bpm=Math.max(40,Math.min(220,v|0));$('#bpm').value=bpm}
@@ -221,7 +232,7 @@ function draw(){for(let c=0;c<NC;c++){const pl=[],qa=[],qb=[];for(let r=0;r<NR;r
   el.className='cl'+(cl?' has':'')+(ps[c][r]?' on':'')+(q===1?' q':'')+(q===2&&ps[c][r]?' qs':'')+(cl&&cl.rec?' rec':'')+(c===sel&&r===fr?' fc':'')+(el.classList.contains('mapped')?' mapped':'');
   el.querySelector('.nm').textContent=cl?(ps[c][r]?'▶ ':'')+(c===AUD?(cl.buf?'Vocal '+(r+1):'REC...'):NAMES[c]+' '+(r+1)):'+';el.querySelector('.n').textContent=cl?cl.bars+'b':''}
   document.querySelector(`.hd[data-c="${c}"]`).classList.toggle('sel',sel===c);const np=$('#np'+c);np.textContent=(pl.length?'▶ '+pl.join(','):'■ Stopped')+(qa.length?' +'+qa.join(','):'')+(qb.length?' −'+qb.join(','):'');np.style.opacity=pl.length?1:.55;$('#ly'+c).textContent='Layer: '+(layerMode[c]?'ON':'OFF')}
- const k=sel+':'+fr;if(k!==fk){fk=k;syncFocus()}
+ const fcl=clips[sel][fr],k=sel+':'+fr+':'+(fcl?fcl.bars:'-')+':'+$('#vb').value;if(k!==fk){fk=k;syncFocus()}
  $('#metro').style.borderColor=metro?'var(--ac)':'';rp()}
 function led(s,ab){document.querySelectorAll('#led i').forEach((e,i)=>e.classList.toggle('on',i===s));document.querySelectorAll('.pg').forEach(e=>e.style.width='0');
  if(s>=0)for(let c=0;c<NC;c++)for(let r=0;r<NR;r++)if(ps[c][r]){const cl=clips[c][r],e=document.querySelector(`#c${c}_${r} .pg`);if(e&&cl){const L=cl.bars*16;e.style.width=((((ab-st[c][r])%L)+1)/L*100)+'%'}}}
@@ -248,6 +259,7 @@ $('#clrmap').onclick=()=>{delete map[layer()];save();refreshMapped();toast('Clea
 $('#toast').onclick=()=>{learning=null;$('#toast').style.display='none'};
 $('#lm').onclick=()=>{lmode=!lmode;$('#lm').textContent='MIDI Learn: '+(lmode?'ON':'OFF');$('#lm').classList.toggle('on',lmode);document.body.classList.toggle('lmode',lmode);learning=null;toast(lmode?'Learn ON: tap a control, then press a pad or move a knob. Switch banks to map the same knob again.':'Learn mode off')};
 ['pointerdown','mousedown','touchstart','click'].forEach(k=>document.addEventListener(k,e=>{if(!lmode)return;const el=e.target.closest&&e.target.closest('[data-id]');if(!el)return;e.preventDefault();e.stopPropagation();if(k==='pointerdown')learn(el.dataset.id,el)},{capture:true,passive:false}));
+addEventListener('pointerdown',()=>{try{ensure()}catch(e){}},true);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 build();
