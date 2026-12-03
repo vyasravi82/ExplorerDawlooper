@@ -22,7 +22,7 @@ select{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding
 .mx small{font-size:11px;font-weight:600;color:var(--mu)}.mx.sel{background:var(--k);color:#fff;box-shadow:0 0 0 3px #ffd400}.mx.sel small{color:#fff}.mx.pl::after{content:"▶";color:#22c55e;font-size:12px}.mx.emp{opacity:.25}
 #strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px}
 .strip{background:var(--pn);border:2px solid var(--bd);border-top:5px solid var(--k);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px}
-.strip.sel{border-color:var(--k)}.strip.hid{display:none}.strip .sh{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.strip .sh b{color:var(--k);font-size:15px}
+.strip.sel{border-color:var(--k)}.strip.hid,.cl.hid{display:none}.strip .sh{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.strip .sh b{color:var(--k);font-size:15px}
 .np{font-size:12px;font-weight:700;color:var(--mu)}.strip .row{display:flex;gap:4px}.strip .row>*{flex:1}.sl{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:11px;color:var(--mu)}.sl input{width:100%}
 .strip button.mu.on{background:#b45309}.strip button.so.on{background:#ca8a04;color:#000}
 .cl{position:relative;height:62px;border-radius:9px;border:1px solid var(--bd);background:var(--p2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mu);font-weight:700;font-size:13px}
@@ -70,7 +70,7 @@ select{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding
 <div class="rowf"><span>Bank</span><button data-id="g-let-down">◀</button><select id="bl" data-id="g-let-knob"></select><button data-id="g-let-up">▶</button><button data-id="g-num-down">−</button><select id="bn" data-id="g-num-knob"></select><button data-id="g-num-up">+</button>
 <button id="lm">MIDI Learn: OFF</button><button id="midib">Enable MIDI</button><button id="mapb">MIDI Map ▤</button></div></details>
 <details class="panel" open><summary>Audio input: mic, guitar and mixer (Mackie, USB interface)</summary>
-<div class="rowf"><button id="micb">Enable input</button><select id="micsel" style="max-width:240px"><option value="">Input device</option></select>
+<div class="rowf"><button id="micb" data-id="in-toggle">Enable input</button><select id="micsel" style="max-width:240px"><option value="">Input device</option></select>
 <label>Channel <select id="chsel"><option value="L">Left (ch 1)</option><option value="R">Right (ch 2)</option><option value="M">Mix L+R</option></select></label>
 <label>Type <select id="modesel"><option value="mic">Mic (condenser / dynamic)</option><option value="line">Line / guitar</option></select></label></div>
 <div class="rowf"><label>Gain <input type="range" id="ing" data-id="in-gain" min="0" max="127" value="40" style="width:150px"> <span id="ingt"></span></label>
@@ -101,6 +101,7 @@ select{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding
 <details class="panel" open><summary>Selected instrument: sounds, kits, samples, fills</summary>
 <div class="rowf"><b id="selname"></b></div>
 <div id="pdrum"><div class="rowf"><label>Drum kit <select id="kitsel"><option value="classic">Classic</option><option value="808">808 / Hip-hop</option><option value="edm">EDM</option><option value="rock">Rock</option><option value="pop">Pop</option><option value="lofi">Lo-fi</option></select></label><span class="hint" style="margin:0">Each sound: volume and your own sample (WAV/MP3).</span></div>
+<div class="rowf"><b>Drum loops</b><label>Genre <select id="presetsel"></select></label><button data-id="preset-prev">◀</button><button data-id="preset-next">▶</button><button id="presetload">Load</button><button class="play" data-id="preset-go" id="presetplay">Load + play</button><label><input type="checkbox" id="presettempo" checked> set tempo</label></div>
 <div class="rowf" id="lanes"></div>
 <div class="rowf"><b>Fills</b><select id="fillsel"></select><label>Length <select id="filllen"><option value="4">last beat</option><option value="8" selected>last 2 beats</option><option value="16">whole bar</option></select></label><label><input type="checkbox" id="fillmute" checked> mute groove</label>
 <button class="recb" data-id="fill-go" id="fillgo">FILL at end of bar</button><button data-id="fill-prev">◀ Fill</button><button data-id="fill-next">Fill ▶</button></div></div>
@@ -110,10 +111,10 @@ select{background:var(--p2);border:1px solid var(--bd);border-radius:8px;padding
 </details>
 <div id="strips"></div>
 <div class="pl" id="pl"></div>
-<div class="hint">Tap a clip to start or stop it on the next bar; several can play together (Layer = one at a time). Yellow frame = selected clip. Mappings belong to the bank shown in the blue box; bank, transport, tempo, mix and input controls work in every bank. MIDI Map shows every assignment and lets you assign the last pad you pressed to any function.</div>
+<div class="hint">Tap a clip to start or stop it on the next bar; several can play together (Layer = one at a time). Yellow frame = selected clip. Mappings belong to the bank shown in the blue box; bank, transport, tempo, mix and input controls work in every bank. MIDI Map shows every assignment, every connected MIDI port with its message count, and lets you assign the last pad you pressed to any function. Use + Clip / − Clip on an instrument to add or delete clip slots (up to 8).</div>
 <div class="ov" id="modal"></div><div class="ov" id="mapv"></div><div id="toast"></div>
 <script>
-const NC=24,NR=4,LET='ABCDEFG';
+const NC=24,NR=8,LET='ABCDEFG';
 const SH={drum:'Drums',perc:'Percussion',pad:'Pad',keys:'Keys',bass:'Bass/Lead',mic:'Mic / Guitar in',flute:'Flute',pluck:'Pluck',strings:'Strings',piano:'Piano',guitar:'Guitar',organ:'Harmonium',sax:'Sax',fx:'FX',synth:'Synth lead',epiano:'Electric piano',sample:'Sample instrument'};
 const KC={drum:'#ef4444',perc:'#fb7185',pad:'#a855f7',keys:'#3b82f6',bass:'#22c55e',mic:'#f59e0b',flute:'#06b6d4',pluck:'#ec4899',strings:'#84cc16',piano:'#94a3b8',guitar:'#d97706',organ:'#14b8a6',sax:'#eab308',fx:'#8b5cf6',synth:'#f43f5e',epiano:'#2dd4bf',sample:'#a3e635'};
 const DEF=['drum','pad','keys','bass','mic','flute','pluck','strings','piano','guitar','perc','organ','sax','fx','drum','pad','keys','bass','mic','flute','pluck','strings','piano','guitar'];
@@ -126,7 +127,7 @@ let ustack=[],ctx,mg,mixIn,muteG,compr,metroOut,monG,rvRet,dlRet,cg=[],crs=[],cd
 try{perf=localStorage.getItem('ll-perf')||'low'}catch(e){}
 const fill={pending:false,active:false,idx:0,len:8,mute:true};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),mk2=v=>[...Array(NC)].map(()=>Array(NR).fill(v));
-const en=DEF.map((_,i)=>i<12),muted=Array(NC).fill(false),solo=Array(NC).fill(false),smp=Array(NC).fill(null),kitOf=Array(NC).fill('classic'),lv=[...Array(NC)].map(()=>Array(8).fill(1)),lsmp=[...Array(NC)].map(()=>Array(8).fill(null)),vol=DEF.map(k=>k==='mic'?.9:.8),colRv=DEF.map(k=>RVD[k]||0),colDl=DEF.map(k=>DLD[k]||0);
+const nr=Array(24).fill(4),en=DEF.map((_,i)=>i<12),muted=Array(NC).fill(false),solo=Array(NC).fill(false),smp=Array(NC).fill(null),kitOf=Array(NC).fill('classic'),lv=[...Array(NC)].map(()=>Array(8).fill(1)),lsmp=[...Array(NC)].map(()=>Array(8).fill(null)),vol=DEF.map(k=>k==='mic'?.9:.8),colRv=DEF.map(k=>RVD[k]||0),colDl=DEF.map(k=>DLD[k]||0);
 const clips=mk2(null),cvol=mk2(1),cRv=mk2(0),cDl=mk2(0),cb=mk2(null),ps=mk2(0),qs=mk2(0),st=mk2(0),lastSnap=mk2(0),aud=mk2(null),audG=mk2(null),ph=mk2(0);
 const layerMode=Array(NC).fill(true),lastRow=Array(NC).fill(undefined),sfs=Array(NC).fill(null),held={},pend={},ctl={},last={},lastVal={},susHold=new Set(),logs=[];
 let map={};try{map=JSON.parse(localStorage.getItem('ll-map3')||'{}')}catch(e){}
@@ -276,7 +277,7 @@ function setBars(c,r,b){const cl=clips[c][r];if(!cl)return;if(isD(c)&&cl.steps)c
 const clone=cl=>cl&&{...cl,rec:false,startBar:undefined,fx:cl.fx&&{...cl.fx},notes:cl.notes&&cl.notes.map(n=>({...n})),steps:cl.steps&&cl.steps.map(a=>a.slice())};
 function snap(c,r){ustack.push({c,r,d:clone(clips[c][r])});if(ustack.length>100)ustack.shift();lastSnap[c][r]=performance.now()}
 function undo(c,r){let i=ustack.length-1;for(;i>=0;i--)if(c===undefined||(ustack[i].c===c&&ustack[i].r===r))break;if(i<0){toast('Nothing to undo');return}
- const u=ustack.splice(i,1)[0];if(isA(u.c))stopAud(u.c,u.r,0);clips[u.c][u.r]=u.d;if(!u.d){ps[u.c][u.r]=0;qs[u.c][u.r]=0}else if(isA(u.c)&&u.d.buf&&ps[u.c][u.r])playAud(u.c,u.r,ctx.currentTime+.02,0);
+ const u=ustack.splice(i,1)[0];nr[u.c]=Math.max(nr[u.c],u.r+1);if(isA(u.c))stopAud(u.c,u.r,0);clips[u.c][u.r]=u.d;if(!u.d){ps[u.c][u.r]=0;qs[u.c][u.r]=0}else if(isA(u.c)&&u.d.buf&&ps[u.c][u.r])playAud(u.c,u.r,ctx.currentTime+.02,0);
  toast('Undid last change in '+lab(u.c)+' clip '+(u.r+1));draw()}
 function clearClip(c,r){const cl=clips[c][r];if(!cl)return;snap(c,r);if(cl.steps)cl.steps.forEach(a=>a.fill(0));if(cl.notes)cl.notes=[];if(isA(c)){cl.buf=null;cl.bd=cl.hb=null;stopAud(c,r,0);ps[c][r]=0;qs[c][r]=0}draw();toast('Clip cleared (Undo brings it back)')}
 function mk(c,r){snap(c,r);const b=nbars();clips[c][r]=isD(c)?{steps:lanes(c).map(()=>Array(16*b).fill(0)),bars:b}:isA(c)?{buf:null,bars:b}:{notes:[],bars:b};if(isD(c)){draw();edit(c,r)}else arm(c,r)}
@@ -305,7 +306,7 @@ async function mic(devId){try{ensure();if(micStream){micStream.getTracks().forEa
   if(tp>trigThr&&ctx.currentTime>trigLock){trigLock=ctx.currentTime+.07;trigHit(tp)}};
  micSrc.connect(micProc);micProc.connect(z);z.connect(ctx.destination);micSrc.connect(monG);micS=true;
  const dv=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'),ms=$('#micsel');ms.innerHTML=dv.map(d=>`<option value="${d.deviceId}">${esc(d.label||'Input')}</option>`).join('');
- const tr=micStream.getAudioTracks()[0],id=tr.getSettings().deviceId;if(id)ms.value=id;$('#micb').textContent='Input on ✓';
+ const tr=micStream.getAudioTracks()[0],id=tr.getSettings().deviceId;if(id)ms.value=id;$('#micb').textContent='Input ON ✓ (tap to turn off)';
  if(!window._latSet){const est=Math.round(((ctx.outputLatency||ctx.baseLatency||.04)+(tr.getSettings().latency||.03)+512/sr)*1000);latMs=Math.max(30,est);$('#lat').value=latMs;window._latSet=1}
  toast('Input ready: '+esc((dv.find(d=>d.deviceId===ms.value)||{}).label||'default')+'. For a mixer or USB mic plug it in first, then press Enable input again. Use Calibrate latency for a tight loop.')}
  catch(e){toast('Input unavailable: '+e.message);clips.forEach(row=>row.forEach(c=>c&&(c.rec=false)));draw()}}
@@ -334,7 +335,7 @@ function quantAll(){let k=0;for(let c=0;c<NC;c++)for(let r=0;r<NR;r++)k+=quantCl
 const ok=(c,cl)=>cl&&(!isA(c)||cl.buf),first=c=>{for(let r=0;r<NR;r++)if(ok(c,clips[c][r]))return r};
 const colPlay=c=>{start();if(layerMode[c]){for(let r=0;r<NR;r++)if(ok(c,clips[c][r])){qStart(c,r);lastRow[c]=r}}else{const r=lastRow[c]??first(c);if(r!==undefined)qStart(c,r)}draw()};
 const colStop=c=>{for(let r=0;r<NR;r++)qStop(c,r);draw()};
-const colRec=c=>{if(clips[c].some(x=>x&&x.rec)){clips[c].forEach(x=>{if(x){x.rec=false;x.startBar=undefined}});vrec=null;draw();return}let r=c===sel?fr:(lastRow[c]??clips[c].findIndex(x=>!x));if(r<0)r=0;if(!clips[c][r])mk(c,r);else arm(c,r)};
+const colRec=c=>{if(clips[c].some(x=>x&&x.rec)){clips[c].forEach(x=>{if(x){x.rec=false;x.startBar=undefined}});vrec=null;draw();return}let r=c===sel?fr:(lastRow[c]??clips[c].slice(0,nr[c]).findIndex(x=>!x));if(r<0)r=0;if(!clips[c][r])mk(c,r);else arm(c,r)};
 const rowPlay=r=>{start();for(let c=0;c<NC;c++)if(en[c]&&ok(c,clips[c][r])){qStart(c,r);lastRow[c]=r}draw()};
 const rowStop=r=>{for(let c=0;c<NC;c++)qStop(c,r);draw()};
 const rowRec=r=>{for(let c=0;c<NC;c++){if(!en[c]||(isD(c)&&!clips[c][r]))continue;if(!clips[c][r])mk(c,r);else if(!clips[c][r].rec)arm(c,r)}};
@@ -383,7 +384,7 @@ function rmInstrument(c){if(E().length<=1){toast('Keep at least one instrument')
  for(let r=0;r<NR;r++){snap(c,r);stopAud(c,r,0);clips[c][r]=null;ps[c][r]=qs[c][r]=0}en[c]=false;muted[c]=solo[c]=false;applyGains();if(sel===c)sel=E()[0];draw();toast('Instrument removed')}
 /* ---------- focus ---------- */
 const rel=v=>v>=1&&v<=31?1:v>=97?-1:v>=33&&v<=63?-1:v>=65&&v<=96?1:0;
-function setFocus(c,r){const e=E();if(!e.length)return;if(!en[c])c=e[0];sel=c;fr=((r%NR)+NR)%NR;draw()}
+function setFocus(c,r){const e=E();if(!e.length)return;if(!en[c])c=e[0];sel=c;const n=nr[c];fr=((r%n)+n)%n;draw()}
 function moveCol(d){const e=E(),i=e.indexOf(sel);setFocus(e[(((i<0?0:i)+d)%e.length+e.length)%e.length],fr)}
 function syncFocus(){const cl=clips[sel][fr],b=cl?cl.bars:nbars();sv('#fcv',cvol[sel][fr]);sv('#fcr',cRv[sel][fr]);sv('#fcd',cDl[sel][fr]);sv('#fcolv',vol[sel]);sv('#fcolr',colRv[sel]);sv('#fcold',colDl[sel]);
  const fx=(cl&&cl.fx)||{};$('#fdbl').classList.toggle('on',!!fx.dbl);$('#fchor').classList.toggle('on',!!fx.chorus);$('#fharm').textContent='Harmony: '+(fx.harm||'off');$('#fmode').textContent=cl&&cl.mode==='shot'?'One-shot':'Loop';sv('#ffx',fx.mix??.6)}
@@ -398,7 +399,7 @@ function setFx(k,v){const cl=clips[sel][fr];if(!cl||!isA(sel)){toast('Select an 
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 function keyLabel(k){const t=k[0];if(t==='r')return{250:'MIDI Start',251:'MIDI Continue',252:'MIDI Stop'}[k.slice(2)]||k;if(t==='x')return'MMC '+({1:'Stop',2:'Play',3:'Play',4:'Fast fwd',5:'Rewind',6:'Record',7:'Record exit',9:'Pause'}[k.slice(2)]||k.slice(2));
  if(t==='y')return'SysEx '+k.slice(2).split('.').map(x=>(+x).toString(16)).join(' ');const[ch,num]=k.slice(1).split(':').map(Number);if(t==='n')return'Note '+num+' ('+NN[num%12]+(Math.floor(num/12)-1)+') ch'+(ch+1);if(t==='c')return'CC '+num+' ch'+(ch+1);if(t==='p')return'Program '+num+' ch'+(ch+1);if(t==='b')return'Pitch bend ch'+(ch+1);if(t==='a')return'Aftertouch ch'+(ch+1);return k}
-const NMS={'m-play':'Master play','m-stop':'Master stop','m-rec':'Master record','m-undo':'Undo last recording','m-mute':'Mute all clips (keep metronome)','m-quant':'Quantize all recordings','tap':'Tap tempo','metro':'Metronome on/off','m-metrovol':'Metronome volume','m-vol':'Master volume','m-vol-enc':'Master volume (encoder)','m-verb':'Master reverb','m-delay':'Master delay','m-recbars':'Rec bars (knob)','m-recbars-up':'Rec bars +','m-recbars-down':'Rec bars −','m-pedal':'Pedal: sustain / kick','bpm':'Tempo knob','bpm-up':'Tempo +','bpm-down':'Tempo −','in-gain':'Input gain (mic sensitivity)','in-gate':'Input noise gate',
+const NMS={'m-play':'Master play','m-stop':'Master stop','m-rec':'Master record','m-undo':'Undo last recording','m-mute':'Mute all clips (keep metronome)','m-quant':'Quantize all recordings','tap':'Tap tempo','metro':'Metronome on/off','m-metrovol':'Metronome volume','m-vol':'Master volume','m-vol-enc':'Master volume (encoder)','m-verb':'Master reverb','m-delay':'Master delay','m-recbars':'Rec bars (knob)','m-recbars-up':'Rec bars +','m-recbars-down':'Rec bars −','m-pedal':'Pedal: sustain / kick','bpm':'Tempo knob','bpm-up':'Tempo +','bpm-down':'Tempo −','in-gain':'Input gain (mic sensitivity)','in-toggle':'Audio input on / off','preset-go':'Drum loop preset: load + play','preset-next':'Next drum loop preset','preset-prev':'Previous drum loop preset','in-gate':'Input noise gate',
  'g-let-up':'Bank letter ▶','g-let-down':'Bank letter ◀','g-num-up':'Bank number +','g-num-down':'Bank number −','g-let-knob':'Bank letter knob','g-num-knob':'Bank number knob',
  'f-col-up':'Select instrument ▶','f-col-down':'Select instrument ◀','f-row-up':'Select clip ▲','f-row-down':'Select clip ▼','f-col-enc':'Select instrument (encoder)','f-row-enc':'Select clip (encoder)','f-col-knob':'Select instrument (knob)','f-row-knob':'Select clip (knob)',
  'f-play':'Selected clip: PLAY','f-stop':'Selected clip: STOP','f-rec':'Selected clip: RECORD','f-undo':'Selected clip: UNDO','f-clear':'Selected clip: CLEAR','f-quant':'Selected clip: QUANTIZE','f-vol':'Selected clip: VOLUME','f-verb':'Selected clip: REVERB','f-delay':'Selected clip: DELAY',
@@ -418,13 +419,13 @@ function assignKey(key,id){const T=tgt(id);Object.keys(T).forEach(k=>T[k]===id&&
 function lcdLines(){const cl=clips[sel][fr],b=cl?cl.bars:nbars();return[lab(sel)+' · clip '+(fr+1)+' · '+b+' bar'+(b>1?'s':''),lastCtl.n?lastCtl.n+': '+lastCtl.v:'MIDI: waiting for a message']}
 function lcd(){const L=lcdLines();$('#l1').textContent='BANK '+layer();$('#l2').textContent=L[0];$('#l3').textContent=L[1];const cl=clips[sel][fr],bg=$('#big');bg.style.setProperty('--k',KC[kind[sel]]);
  bg.innerHTML='SELECTED: '+esc(lab(sel)).toUpperCase()+'<small>clip '+(fr+1)+(cl?' · '+cl.bars+' bar'+(cl.bars>1?'s':''):' · empty')+(muted[sel]?' · MUTED':'')+(solo[sel]?' · SOLO':'')+'</small>'}
-function logMsg(d,key){logs.unshift([...d].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join(' ')+'   '+(key?keyLabel(key):'(not used)'));if(logs.length>14)logs.pop()}
-function onMidi(m){const d=m.data,s0=d[0];if(s0===0xF8||s0===0xFE||s0===0xF1)return;const sig=[...d].join(','),now=performance.now();if(sig===lastM.s&&now-lastM.t<25&&m.target.id!==lastM.p)return;lastM={s:sig,t:now,p:m.target.id};
+function logMsg(d,key,port){logs.unshift([...d].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join(' ')+'   '+(key?keyLabel(key):'(not used)')+'   ['+(port||'?')+']');if(logs.length>14)logs.pop()}
+function onMidi(m,port){const d=m.data,s0=d[0];if(s0===0xF8||s0===0xFE||s0===0xF1)return;const sig=[...d].join(','),now=performance.now();if(sig===lastM.s&&now-lastM.t<25&&m.target.id!==lastM.p)return;lastM={s:sig,t:now,p:m.target.id};
  let key=null,val=127,press=false,isCC=false,pitch=false,nOn=false,nOff=false;
  if(s0===0xF0){key=(d[1]===0x7F&&d[3]===0x06)?'x:'+d[4]:'y:'+[...d].slice(0,12).join('.');press=true}
  else if(s0===0xFA||s0===0xFB||s0===0xFC){key='r:'+s0;press=true}
  else if(s0<0xF0){const t_=s0&0xf0,ch=s0&15;val=d[2];if(t_===0x90&&d[2]>0){key='n'+ch+':'+d[1];press=nOn=true}else if(t_===0x80||t_===0x90){key='n'+ch+':'+d[1];nOff=true}else if(t_===0xb0){key='c'+ch+':'+d[1];isCC=true}else if(t_===0xc0){key='p'+ch+':'+d[1];val=d[1];press=true}else if(t_===0xe0){key='b'+ch+':0';pitch=true}else if(t_===0xd0){key='a'+ch+':0';val=d[1];pitch=true}else if(t_===0xa0){key='a'+ch+':'+d[1];pitch=true}}
- logMsg(d,key);if(!key){refreshMap();return}if(!nOff&&!(key[0]==='a'))lastKey=key;
+ logMsg(d,key,port);if(!key){refreshMap();return}if(!nOff&&!(key[0]==='a'))lastKey=key;
  if(learning&&(press||isCC||pitch)){const id=learning;assignKey(key,id);$$('.lrn').forEach(x=>x.classList.remove('lrn'));learning=null;renderMapIfOpen();return}
  const id=(map[layer()]&&map[layer()][key])||(map.g&&map.g[key]);lastVal[key]=val;
  if(id&&ctl[id]){lastCtl={n:pretty(id),v:val};ensure();
@@ -434,8 +435,38 @@ function onMidi(m){const d=m.data,s0=d[0];if(s0===0xF8||s0===0xFE||s0===0xF1)ret
  if(isCC&&d[1]===64){pedal(val);lastCtl={n:'Pedal ('+pedalMode+')',v:val};lcd();refreshMap();return}
  lastCtl={n:keyLabel(key)+' (not mapped)',v:val};lcd();refreshMap();
  if(nOn)noteOn(d[1],d[2]/127);else if(nOff)noteOff(d[1])}
-async function midi(){let a;try{a=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{a=await navigator.requestMIDIAccess();toast('MIDI connected without sysex permission: some transport buttons may not be seen')}catch(e2){toast('Web MIDI not available: '+e2.message);return}}
- const hook=()=>{const n=new Set();a.inputs.forEach(i=>{i.onmidimessage=onMidi;n.add(i.name)});$('#midib').textContent='MIDI: '+([...n].join(', ')||'no device')};a.onstatechange=hook;hook()}
+let midiAcc=null;const portN={};
+function hookMidi(){if(!midiAcc)return;const names=new Set();midiAcc.inputs.forEach(i=>{names.add(i.name);const key=i.name+' #'+String(i.id).slice(-4);i.onmidimessage=ev=>{portN[key]=(portN[key]||0)+1;onMidi(ev,i.name)};try{if(i.open)i.open().catch(()=>{})}catch(e){}});
+ $('#midib').textContent='MIDI: '+([...names].join(' + ')||'no device')+' ('+midiAcc.inputs.size+' ports)'}
+async function midi(){if(midiAcc){hookMidi();toast('MIDI re-scanned: '+midiAcc.inputs.size+' input ports, all merged into one');return}let a;try{a=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{a=await navigator.requestMIDIAccess();toast('MIDI connected without sysex permission: some transport buttons may not be seen')}catch(e2){toast('Web MIDI not available: '+e2.message);return}}
+ midiAcc=a;a.onstatechange=hookMidi;hookMidi();setInterval(hookMidi,2000);toast('All '+a.inputs.size+' MIDI input ports are merged: pads, knobs, DAW and Plugin ports all arrive together')}
+function micOff(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}try{micProc&&micProc.disconnect();micSrc&&micSrc.disconnect()}catch(e){}micProc=micSrc=null;micS=false;vrec=null;
+ for(let c=0;c<NC;c++)if(isA(c))for(let r=0;r<NR;r++){const cl=clips[c][r];if(cl&&cl.rec){cl.rec=false;cl.startBar=undefined}}meterPk=0;$('#micb').textContent='Enable input';draw();toast('Audio input is OFF (the microphone is released)')}
+/* ---------- drum loop presets ---------- */
+const R8=[0,2,4,6,8,10,12,14],R16=[...Array(16).keys()],OFF=[2,6,10,14],ODD=[1,3,5,7,9,11,13,15],BK=[0,4,8,12],SN=[4,12];
+const GEN=[
+{n:'Rock',bpm:110,kit:'rock',c:[[[0,[0,8,10]]],[[1,SN]],[[3,R8]],[[4,[14]],[5,[15]]]]},
+{n:'EDM four-on-the-floor',bpm:128,kit:'edm',c:[[[0,BK]],[[2,SN],[1,[12]]],[[3,OFF]],[[4,OFF]]]},
+{n:'Pop',bpm:100,kit:'pop',c:[[[0,[0,8,11]]],[[1,SN]],[[3,R8]],[[2,SN]]]},
+{n:'Lo-fi chill',bpm:80,kit:'lofi',c:[[[0,[0,7,10]]],[[1,SN]],[[3,R8]],[[6,[3,9,14]]]]},
+{n:'Hip-hop boom bap',bpm:90,kit:'808',c:[[[0,[0,3,10]]],[[1,SN]],[[3,R8]],[[4,[15]]]]},
+{n:'Trap',bpm:140,kit:'808',c:[[[0,[0,7,10,13]]],[[2,[8]],[1,[8]]],[[3,[0,2,4,6,8,10,12,13,14,15]]],[[4,[6,14]]]]},
+{n:'House',bpm:124,kit:'edm',c:[[[0,BK]],[[2,SN]],[[4,OFF]],[[3,R8]]]},
+{n:'Techno',bpm:130,kit:'edm',c:[[[0,BK]],[[2,[12]]],[[3,ODD]],[[6,[3,6,11,14]]]]},
+{n:'Reggae one-drop',bpm:78,kit:'pop',c:[[[0,[8]]],[[1,[8]],[6,[8]]],[[3,R8]],[[6,[2,6,10,14]]]]},
+{n:'Funk',bpm:100,kit:'pop',c:[[[0,[0,3,6,10,14]]],[[1,SN]],[[3,R16]],[[6,[7,9,15]]]]},
+{n:'Disco',bpm:118,kit:'pop',c:[[[0,BK]],[[2,SN]],[[4,OFF]],[[3,R8]]]},
+{n:'Metal',bpm:170,kit:'rock',c:[[[0,[0,1,2,4,6,8,9,10,12,14]]],[[1,SN]],[[4,[0,8]]],[[5,[14,15]]]]},
+{n:'Drum & Bass',bpm:172,kit:'edm',c:[[[0,[0,10]]],[[1,SN]],[[3,R8]],[[3,ODD]]]},
+{n:'Dubstep half-time',bpm:140,kit:'808',c:[[[0,[0,10]]],[[1,[8]],[2,[8]]],[[3,R8]],[[4,[14]]]]},
+{n:'Afrobeat',bpm:105,kit:'pop',c:[[[0,[0,5,8,13]]],[[1,SN]],[[3,R16]],[[7,[0,3,6,10,12]],[6,[2,5,9,13]]]]},
+{n:'Ballad',bpm:70,kit:'pop',c:[[[0,[0,10]]],[[1,SN]],[[3,BK]],[[5,[15]]]]},
+{n:'Bossa nova',bpm:120,kit:'pop',c:[[[0,[0,6,8,14]]],[[6,[0,3,6,10,13]]],[[3,R8]],[[2,[4,12]]]]}];
+let presetIdx=0;
+function loadPreset(idx,play){const g=GEN[idx];const c=kind[sel]==='drum'&&en[sel]?sel:E().find(x=>kind[x]==='drum');if(c===undefined){toast('Add a Drum kit instrument first');return}
+ for(let r=0;r<4;r++){snap(c,r);const o={bars:1,steps:lanes(c).map(()=>Array(16).fill(0))};g.c[r].forEach(([l,stp])=>stp.forEach(i=>o.steps[l][i]=1));clips[c][r]=o;qs[c][r]=0}
+ nr[c]=Math.max(nr[c],4);kitOf[c]=g.kit;layerMode[c]=true;sel=c;fr=0;ssig='';if($('#presettempo').checked)setBpm(g.bpm);
+ if(play){start();for(let r=0;r<4;r++)qStart(c,r)}draw();toast(g.n+' loaded into '+lab(c)+' (kick / snare / hats / extra on clips 1-4)'+($('#presettempo').checked?' at '+g.bpm+' BPM':'')+(play?': playing from the next bar':'. Press the column ▶ to hear it'))}
 /* ---------- map viewer ---------- */
 function tilesHTML(o,tag){return Object.entries(o).sort().map(([k,id])=>`<div class="tile${lastVal[k]!==undefined?' hot':''}"><s data-del="${tag}|${k}">✕</s><b>${esc(keyLabel(k))}</b>${esc(pretty(id))}${k[0]==='c'?`<label style="float:right"><input type="checkbox" data-any="${k}" ${map.m&&map.m[k]?'checked':''}> any change</label>`:''}<div class="v"><i style="width:${(lastVal[k]||0)/127*100}%"></i></div><small>value ${lastVal[k]??'–'}</small></div>`).join('')||'<small>nothing assigned</small>'}
 function fillAsel(){const q=afv.toLowerCase();$('#asel').innerHTML=Object.keys(ctl).map(id=>[id,pretty(id)]).filter(([id,p])=>!q||p.toLowerCase().includes(q)||id.includes(q)).sort((a,b)=>a[1].localeCompare(b[1])).map(([id,p])=>`<option value="${id}">${esc(p)}</option>`).join('')}
@@ -443,9 +474,9 @@ function renderMap(){const b=layer();
  $('#mapv').innerHTML=`<div class="box"><div class="eh"><b>MIDI map</b><button id="mclr">Clear bank ${b}</button><button id="mclrg">Clear all-bank controls</button><button id="mclra">Clear everything</button><button id="mx">Close</button></div>
  <div class="lcd" style="margin-bottom:8px"><div>${b}</div><div id="mlcd"></div></div>
  <div class="panel"><b>Assign the last message</b><div class="rowf"><span id="mlast"></span><input type="text" id="afilt" placeholder="search function" style="width:150px" value="${esc(afv)}"><select id="asel" style="max-width:340px"></select><button id="aok">Assign</button></div><div class="hint">Press any pad, key, knob or button on the keyboard, pick a function here and press Assign. This works even for buttons you cannot tap on screen.</div></div>
- <b id="mbt"></b><div class="mt" id="mtb"></div><b>All banks: transport, tempo, mix, input, bank switching</b><div class="mt" id="mtg"></div>
+ <b>MIDI ports (all merged into one)</b><div class="log" id="mports" style="margin-bottom:8px"></div><b id="mbt"></b><div class="mt" id="mtb"></div><b>All banks: transport, tempo, mix, input, bank switching</b><div class="mt" id="mtg"></div>
  <b>Other banks with mappings:</b> <span id="mob"></span><br><br><b>Raw MIDI received</b> (what each physical button really sends; if a button never appears here the keyboard does not send it)<div class="log" id="mlog"></div></div>`;fillAsel();refreshMap()}
-function refreshMap(){if(!$('#mapv').classList.contains('show')||!$('#mtb'))return;const b=layer(),L=lcdLines();$('#mlcd').innerHTML=esc(L[0])+'<br>'+esc(L[1]);$('#mlast').textContent=lastKey?'Last: '+keyLabel(lastKey):'Last: nothing yet';
+function refreshMap(){if(!$('#mapv').classList.contains('show')||!$('#mtb'))return;const b=layer(),L=lcdLines();$('#mlcd').innerHTML=esc(L[0])+'<br>'+esc(L[1]);$('#mports').innerHTML=(midiAcc?[...midiAcc.inputs.values()].map(i=>esc(i.name)+' #'+String(i.id).slice(-4)+': '+(portN[i.name+' #'+String(i.id).slice(-4)]||0)+' messages'+(i.state!=='connected'?' ('+i.state+')':'')).join('<br>'):'MIDI not enabled yet: press Enable MIDI')||'no input ports found';$('#mlast').textContent=lastKey?'Last: '+keyLabel(lastKey):'Last: nothing yet';
  $('#mbt').textContent='Bank '+b+': '+Object.keys(map[b]||{}).length+' assignments';$('#mtb').innerHTML=tilesHTML(map[b]||{},b);$('#mtg').innerHTML=tilesHTML(map.g||{},'g');
  $('#mob').innerHTML=Object.keys(map).filter(k=>/^[A-G][1-7]$/.test(k)&&Object.keys(map[k]).length&&k!==b).map(k=>`<button class="sm" data-bank="${k}">${k} (${Object.keys(map[k]).length})</button>`).join(' ')||'none';$('#mlog').innerHTML=logs.map(esc).join('<br>')||'nothing yet: press a pad or move a knob'}
 function renderMapIfOpen(){if($('#mapv').classList.contains('show'))renderMap()}
@@ -455,6 +486,7 @@ function stripHTML(c){let h=`<div class="strip" id="s${c}" data-c="${c}"><div cl
 <div class="row"><label class="b sm">SF2<input type="file" accept=".sf2" hidden data-sf="${c}"></label><button class="sm" data-smp="${c}">Sample</button><button class="sm" data-def="${c}">Default</button></div>
 <div class="row"><button class="sm mu" id="mu${c}" data-id="mute-${c}">Mute</button><button class="sm so" id="so${c}" data-id="solo-${c}">Solo</button><button class="sm" id="ly${c}" data-id="layer-${c}"></button><button class="sm" data-rm="${c}">✕</button></div>
 <div class="row"><button data-id="col-play-${c}">▶</button><button data-id="col-stop-${c}">■</button><button data-id="col-rec-${c}">●</button></div>
+<div class="row"><button class="sm" data-addclip="${c}">+ Clip</button><button class="sm" data-delclip="${c}">− Clip</button></div>
 <div class="sl"><label>Vol<input type="range" id="v${c}" data-id="col-vol-${c}" min="0" max="127" value="${Math.round(vol[c]*127)}"></label><label>Reverb<input type="range" id="r${c}" data-id="col-verb-${c}" min="0" max="127" value="${Math.round(colRv[c]*127)}"></label><label>Delay<input type="range" id="d${c}" data-id="col-delay-${c}" min="0" max="127" value="${Math.round(colDl[c]*127)}"></label></div>`;
  for(let r=0;r<NR;r++)h+=`<div class="cl" id="c${c}_${r}" data-id="clip-${c}-${r}" data-c="${c}" data-r="${r}"><span class="nm"></span><b class="pg"></b><i class="r" data-a="rec" data-id="cliprec-${c}-${r}">●</i><i class="s" data-a="stop" data-id="clipstop-${c}-${r}">■</i><i class="e" data-a="edit">✎</i><i class="f" data-a="file">📂</i><i class="n" data-a="bars"></i><i class="x" data-a="del">✕</i></div>`;
  return h+'</div>'}
@@ -470,6 +502,7 @@ function build(){let h='';for(let c=0;c<NC;c++)h+=stripHTML(c);$('#strips').inne
  $('#bl').innerHTML=[...LET].map((x,i)=>`<option value="${i}">${x}</option>`).join('');$('#bn').innerHTML=[1,2,3,4,5,6,7].map((x,i)=>`<option value="${i}">${x}</option>`).join('');
  $('#addk').innerHTML=Object.keys(SH).map(k=>`<option value="${k}">${SH[k]}</option>`).join('');$('#addk').value='synth';
  $('#tlane').innerHTML=LN.drum.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('#tlane').value='1';
+ $('#presetsel').innerHTML=GEN.map((g,i)=>`<option value="${i}">${g.n} (${g.bpm})</option>`).join('');
  $('#fillsel').innerHTML=FILLS.map((f,i)=>`<option value="${i}">${f.n}</option>`).join('');
  let l='';for(let i=0;i<16;i++)l+='<i></i>';$('#led').innerHTML=l;
  for(let r=0;r<NR;r++){ctl['row-play-'+r]=()=>rowPlay(r);ctl['row-stop-'+r]=()=>rowStop(r);ctl['row-rec-'+r]=()=>rowRec(r)}
@@ -486,7 +519,7 @@ function build(){let h='';for(let c=0;c<NC;c++)h+=stripHTML(c);$('#strips').inne
  ctl['g-let-knob']=v=>setLayer(Math.min(6,Math.floor(v/128*7)),bn);ctl['g-num-knob']=v=>setLayer(bl,Math.min(6,Math.floor(v/128*7)));
  ctl['f-col-up']=()=>moveCol(1);ctl['f-col-down']=()=>moveCol(-1);ctl['f-row-up']=()=>setFocus(sel,fr-1);ctl['f-row-down']=()=>setFocus(sel,fr+1);
  ctl['f-col-enc']=v=>{const d=rel(v);d&&moveCol(d)};ctl['f-row-enc']=v=>{const d=rel(v);d&&setFocus(sel,fr+d)};
- ctl['f-col-knob']=v=>{const e=E();setFocus(e[Math.min(e.length-1,Math.floor(v/128*e.length))],fr)};ctl['f-row-knob']=v=>setFocus(sel,Math.min(NR-1,Math.floor(v/128*NR)));
+ ctl['f-col-knob']=v=>{const e=E();setFocus(e[Math.min(e.length-1,Math.floor(v/128*e.length))],fr)};ctl['f-row-knob']=v=>setFocus(sel,Math.min(nr[sel]-1,Math.floor(v/128*nr[sel])));
  ctl['f-play']=()=>{const cl=clips[sel][fr];if(!ok(sel,cl)){toast('Selected clip is empty: use Clip ● to record it');return}start();lastRow[sel]=fr;qStart(sel,fr);draw()};ctl['f-stop']=()=>clipStop(sel,fr);
  ctl['f-rec']=()=>ctl[`cliprec-${sel}-${fr}`]();ctl['f-undo']=()=>undo(sel,fr);ctl['f-clear']=()=>clearClip(sel,fr);ctl['f-quant']=()=>{toast(quantClip(sel,fr)?'Clip quantized (Undo restores)':'Nothing to quantize here');draw()};
  ctl['f-vol']=v=>setCV(sel,fr,v/127);ctl['f-verb']=v=>setCRv(sel,fr,v/127);ctl['f-delay']=v=>setCDl(sel,fr,v/127);
@@ -495,6 +528,7 @@ function build(){let h='';for(let c=0;c<NC;c++)h+=stripHTML(c);$('#strips').inne
  ctl['f-rowplay']=()=>rowPlay(fr);ctl['f-rowstop']=()=>rowStop(fr);ctl['f-rowrec']=()=>rowRec(fr);
  ctl['f-bars-up']=()=>fBars(1);ctl['f-bars-down']=()=>fBars(-1);ctl['f-bars-enc']=v=>{const d=rel(v);d&&fBars(d)};ctl['f-bars-knob']=v=>fBars(0,1+Math.min(3,Math.floor(v/128*4)));
  ctl['f-dbl']=()=>setFx('dbl');ctl['f-chorus']=()=>setFx('chorus');ctl['f-harm']=()=>setFx('harm');ctl['f-fxmix']=v=>setFx('mix',v);ctl['f-mode']=()=>setFx('mode');
+ ctl['in-toggle']=()=>{micS?micOff():mic($('#micsel').value||undefined)};ctl['preset-go']=()=>loadPreset(presetIdx,true);ctl['preset-next']=()=>{presetIdx=(presetIdx+1)%GEN.length;$('#presetsel').value=presetIdx;toast('Drum loop: '+GEN[presetIdx].n)};ctl['preset-prev']=()=>{presetIdx=(presetIdx+GEN.length-1)%GEN.length;$('#presetsel').value=presetIdx;toast('Drum loop: '+GEN[presetIdx].n)};
  ctl['fill-go']=()=>{if(fillTarget()<0){toast('Add a Drum kit instrument first');return}start();fill.pending=true;draw();toast('Fill queued for the end of the bar: '+FILLS[fill.idx].n)};
  ctl['fill-next']=()=>{fill.idx=(fill.idx+1)%FILLS.length;$('#fillsel').value=fill.idx;toast('Fill: '+FILLS[fill.idx].n)};ctl['fill-prev']=()=>{fill.idx=(fill.idx+FILLS.length-1)%FILLS.length;$('#fillsel').value=fill.idx;toast('Fill: '+FILLS[fill.idx].n)}}
 function renderMatrix(){const e=E(),pages=Math.max(1,Math.ceil(e.length/16));if(mpage>=pages)mpage=0;let h='';
@@ -506,7 +540,7 @@ function renderSel(){const c=sel;$('#selname').textContent='Selected: '+lab(c);$
   $('#lanes').innerHTML=lanes(c).map((n,l)=>`<div class="rowf" style="margin:0 8px 6px 0"><b style="min-width:58px">${n}</b><input type="range" data-lv="${l}" min="0" max="127" value="${Math.round(lv[c][l]*127/1.5)}" style="width:80px"><button class="sm" data-lp="${l}">Play</button><button class="sm" data-ll="${l}">${lsmp[c][l]?'Sample ✓':'Load'}</button>${lsmp[c][l]?`<button class="sm" data-lc="${l}">✕</button>`:''}</div>`).join('')}
  if(kind[c]==='sample'&&smp[c])$('#smproot').value=smp[c].root}
 function draw(){for(let c=0;c<NC;c++){const pl=[],qa=[],qb=[];for(let r=0;r<NR;r++){const el=$(`#c${c}_${r}`),cl=clips[c][r],q=qs[c][r];if(ps[c][r])pl.push(r+1);if(q===1)qa.push(r+1);if(q===2)qb.push(r+1);
-  el.className='cl'+(cl?' has':'')+(ps[c][r]?' on':'')+(q===1?' q':'')+(q===2&&ps[c][r]?' qs':'')+(cl&&cl.rec?' rec':'')+(c===sel&&r===fr?' fc':'')+(el.classList.contains('mapped')?' mapped':'');
+  el.className='cl'+(cl?' has':'')+(ps[c][r]?' on':'')+(q===1?' q':'')+(q===2&&ps[c][r]?' qs':'')+(cl&&cl.rec?' rec':'')+(c===sel&&r===fr?' fc':'')+(r>=nr[c]?' hid':'')+(el.classList.contains('mapped')?' mapped':'');
   el.querySelector('.nm').textContent=cl?(ps[c][r]?'▶ ':'')+(isA(c)&&!cl.buf?'REC…':'Clip '+(r+1)+(cl.mode==='shot'?' ·1x':'')):'+';el.querySelector('.n').textContent=cl?cl.bars+'b':''}
   const S=$('#s'+c);S.classList.toggle('sel',sel===c);S.classList.toggle('hid',!en[c]);const np=$('#np'+c);np.textContent=(pl.length?'▶ '+pl.join(','):'■')+(qa.length?' +'+qa.join(','):'')+(qb.length?' −'+qb.join(','):'');np.style.color=pl.length?'#22c55e':'';
   $('#ly'+c).textContent='Layer '+(layerMode[c]?'ON':'OFF');$('#mu'+c).classList.toggle('on',muted[c]);$('#so'+c).classList.toggle('on',solo[c])}
@@ -535,6 +569,8 @@ $('#mapv').addEventListener('change',e=>{const k=e.target.dataset.any;if(k){(map
 document.addEventListener('click',e=>{const t=e.target;if(t.closest('#mapv')||t.closest('#modal'))return;const cell=t.closest('.cl');
  if(t.dataset.def!==undefined){resetCol(+t.dataset.def);return}
  if(t.dataset.rm!==undefined){rmInstrument(+t.dataset.rm);return}
+ if(t.dataset.addclip!==undefined){const c=+t.dataset.addclip;if(nr[c]<NR){nr[c]++;draw()}else toast('Maximum '+NR+' clips per instrument');return}
+ if(t.dataset.delclip!==undefined){const c=+t.dataset.delclip;if(nr[c]<=1){toast('Keep at least one clip');return}const r=nr[c]-1;if(clips[c][r]){if(!confirm('Delete clip '+(r+1)+' and its contents? (Undo brings it back)'))return;snap(c,r);ps[c][r]=qs[c][r]=0;if(isA(c))stopAud(c,r,0);clips[c][r]=null}nr[c]--;if(sel===c&&fr>=nr[c])fr=nr[c]-1;draw();return}
  if(t.dataset.smp!==undefined){const c=+t.dataset.smp;if(isD(c))toast('For drum sounds use the Load buttons under "Selected instrument" (pick this instrument first)');else if(isA(c))toast('For audio instruments use the 📂 button on a clip');else{smpT=c;sel=c;$('#smpfile').click()}return}
  if(cell&&t.dataset.a){e.stopPropagation();const c=+cell.dataset.c,r=+cell.dataset.r,a=t.dataset.a;if(Date.now()-lastLearn<500)return;sel=c;fr=r;
   if(a==='rec')ctl[`cliprec-${c}-${r}`]();else if(a==='stop')clipStop(c,r);else if(a==='edit')edit(c,r);else if(a==='file'){clipT=[c,r];$('#clipfile').click()}
@@ -553,13 +589,13 @@ document.addEventListener('change',e=>{const t=e.target,f=t.files&&t.files[0];
  else if(t.id==='bl')setLayer(+t.value,bn);else if(t.id==='bn')setLayer(bl,+t.value);else if(t.id==='micsel')mic(t.value);else if(t.id==='vb')draw();
  else if(t.id==='qsel')quant=+t.value;else if(t.id==='chsel')micChan=t.value;else if(t.id==='gateon')gateOn=t.checked;else if(t.id==='hpf')hpfOn=t.checked;else if(t.id==='norm')normOn=t.checked;
  else if(t.id==='mon'){ensure();monG.gain.value=t.checked?1:0}else if(t.id==='lat')latMs=+t.value||0;else if(t.id==='tsrc')trigSrc=t.value;else if(t.id==='tlane')trigLane=+t.value;
- else if(t.id==='kitsel'){kitOf[sel]=t.value;ssig='';draw()}else if(t.id==='fillsel')fill.idx=+t.value;else if(t.id==='filllen')fill.len=+t.value;else if(t.id==='fillmute')fill.mute=t.checked;
+ else if(t.id==='presetsel')presetIdx=+t.value;else if(t.id==='kitsel'){kitOf[sel]=t.value;ssig='';draw()}else if(t.id==='fillsel')fill.idx=+t.value;else if(t.id==='filllen')fill.len=+t.value;else if(t.id==='fillmute')fill.mute=t.checked;
  else if(t.id==='modesel'){micMode=t.value;const line=t.value==='line';gateOn=!line;hpfOn=!line;$('#gateon').checked=gateOn;$('#hpf').checked=hpfOn;setInGain(line?34:40);setGate(42)}
  else if(t.id==='perf'){try{localStorage.setItem('ll-perf',t.value)}catch(er){}if(confirm('Saved. Reload now to apply the new audio engine mode?'))location.reload()}
  else if(t.id==='smproot'){if(smp[sel])smp[sel].root=+t.value}});
 document.addEventListener('click',e=>{const t=e.target;if(t.dataset.lp!==undefined){ensure();drum(sel,+t.dataset.lp,ctx.currentTime)}else if(t.dataset.ll!==undefined){laneT=+t.dataset.ll;$('#lanefile').click()}else if(t.dataset.lc!==undefined){lsmp[sel][+t.dataset.lc]=null;renderSel()}});
 $('#bpm').onchange=e=>setBpm(+e.target.value);$('#midib').onclick=midi;$('#mapb').onclick=()=>{$('#mapv').className='ov show';renderMap()};
-$('#micb').onclick=()=>mic($('#micsel').value||undefined);$('#calb').onclick=calibrate;$('#addb').onclick=()=>addInstrument($('#addk').value);$('#smpload').onclick=()=>{smpT=sel;$('#smpfile').click()};
+$('#presetload').onclick=()=>loadPreset(+$('#presetsel').value,false);$('#calb').onclick=calibrate;$('#addb').onclick=()=>addInstrument($('#addk').value);$('#smpload').onclick=()=>{smpT=sel;$('#smpfile').click()};
 $('#mpg').onclick=()=>{mpage=(mpage+1)%Math.max(1,Math.ceil(E().length/16));msig='';draw()};
 $('#toast').onclick=()=>{learning=null;$('#toast').style.display='none'};
 $('#lm').onclick=()=>{lmode=!lmode;$('#lm').textContent='MIDI Learn: '+(lmode?'ON':'OFF');$('#lm').classList.toggle('on',lmode);document.body.classList.toggle('lmode',lmode);learning=null;toast(lmode?'Learn ON: tap any control on screen, then press the pad / button or move the knob. Change bank to map the same pads again.':'Learn mode off')};
